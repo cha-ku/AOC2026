@@ -1,0 +1,9 @@
+# build dir
+/build/
+
+# clangd
+compile_commands.json
+/.cache/
+
+# inputs
+/inputs/

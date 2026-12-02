@@ -28,14 +28,19 @@ all: $(TARGETS)
 $(BUILD):
 	mkdir -p $@
 
+#$(STD_PCM): $(STD_SRC) | $(BUILD)
+#	$(CXX) $(CXXFLAGS) -Wno-reserved-module-identifier --precompile $< -o $@
+
 $(STD_PCM): $(STD_SRC) | $(BUILD)
-	$(CXX) $(CXXFLAGS) -Wno-reserved-module-identifier --precompile $< -o $@
+	$(CXX) $(CXXFLAGS) --precompile $< -o $@
 
 $(AOC_PCM): $(AOC_SRC) $(STD_PCM) | $(BUILD)
 	$(CXX) $(CXXFLAGS) --precompile -x c++-module $< -o $@
 
+#$(BUILD)/%.o: $(BUILD)/%.pcm
+	#$(CXX) $(CXXFLAGS) -Wno-unused-command-line-argument -c $< -o $@
 $(BUILD)/%.o: $(BUILD)/%.pcm
-	$(CXX) $(CXXFLAGS) -Wno-unused-command-line-argument -c $< -o $@
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 # Each dayNN binary depends on its .cpp and, if present, its .hpp
 .SECONDEXPANSION:

@@ -1,7 +1,11 @@
 CXX      := clang++
-CXXFLAGS := -std=c++26 -stdlib=libc++ -Wall -Wextra -Wpedantic -O2
+CXXFLAGS := -std=c++26 -Wall -Wextra -Wpedantic -O2
 SRC_DIR  := src
 BUILD    := build
+
+# Only steps that read headers or link need libc++; compiling a .pcm to a .o
+# does neither, and clang warns if it is passed there.
+STDLIB   := -stdlib=libc++
 
 # Look up `import X;` as $(BUILD)/X.pcm
 CXXFLAGS += -fprebuilt-module-path=$(BUILD)
@@ -32,20 +36,18 @@ $(BUILD):
 #	$(CXX) $(CXXFLAGS) -Wno-reserved-module-identifier --precompile $< -o $@
 
 $(STD_PCM): $(STD_SRC) | $(BUILD)
-	$(CXX) $(CXXFLAGS) --precompile $< -o $@
+	$(CXX) $(CXXFLAGS) $(STDLIB) --precompile $< -o $@
 
 $(AOC_PCM): $(AOC_SRC) $(STD_PCM) | $(BUILD)
-	$(CXX) $(CXXFLAGS) --precompile -x c++-module $< -o $@
+	$(CXX) $(CXXFLAGS) $(STDLIB) --precompile -x c++-module $< -o $@
 
-#$(BUILD)/%.o: $(BUILD)/%.pcm
-	#$(CXX) $(CXXFLAGS) -Wno-unused-command-line-argument -c $< -o $@
 $(BUILD)/%.o: $(BUILD)/%.pcm
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 # Each dayNN binary depends on its .cpp and, if present, its .hpp
 .SECONDEXPANSION:
 $(BUILD)/%: $(SRC_DIR)/%.cpp $$(wildcard $(SRC_DIR)/%.hpp) $(AOC_PCM) $(STD_PCM) $(AOC_OBJ) $(STD_OBJ) | $(BUILD)
-	$(CXX) $(CXXFLAGS) $< $(AOC_OBJ) $(STD_OBJ) -o $@
+	$(CXX) $(CXXFLAGS) $(STDLIB) $< $(AOC_OBJ) $(STD_OBJ) -o $@
 
 clean:
 	rm -rf $(BUILD)

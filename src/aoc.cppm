@@ -39,4 +39,67 @@ auto run(int argc, char* argv[], std::string_view test_input, Solve solve) -> in
     return 0;
 }
 
+// A rectangular grid of characters, e.g.
+//
+//   #.###
+//   .##.#
+//
+// Indices are signed so neighbour arithmetic like `r - 1` can go negative;
+// check with `contains(r, c)` before indexing.
+class Grid {
+public:
+    Grid() = default;
+    explicit Grid(std::vector<std::string> lines) : lines_{std::move(lines)} {
+        for (const auto& line : lines_) {
+            if (std::ssize(line) != cols()) {
+                throw std::invalid_argument("grid rows have different lengths");
+            }
+        }
+    }
+
+    [[nodiscard]] auto rows() const -> std::ptrdiff_t { return std::ssize(lines_); }
+    [[nodiscard]] auto cols() const -> std::ptrdiff_t {
+        return lines_.empty() ? 0 : std::ssize(lines_.front());
+    }
+
+    [[nodiscard]] auto contains(std::ptrdiff_t r, std::ptrdiff_t c) const -> bool {
+        return 0 <= r && r < rows() && 0 <= c && c < cols();
+    }
+
+    // grid[r, c]: unchecked, like std::vector::operator[].
+    // `this auto&& self` makes one function serve both const and non-const
+    // grids: it returns `const char&` for a const grid and `char&` otherwise.
+    auto&& operator[](this auto&& self, std::ptrdiff_t r, std::ptrdiff_t c) {
+        return self.lines_[static_cast<std::size_t>(r)][static_cast<std::size_t>(c)];
+    }
+
+    // grid.at(r, c): throws std::out_of_range when (r, c) is outside the grid
+    auto&& at(this auto&& self, std::ptrdiff_t r, std::ptrdiff_t c) {
+        if (!self.contains(r, c)) throw std::out_of_range("grid index out of range");
+        return self[r, c];
+    }
+
+    // One whole row, e.g. for `std::ranges::count(grid.row(r), '#')`
+    [[nodiscard]] auto row(std::ptrdiff_t r) const -> std::string_view {
+        return lines_[static_cast<std::size_t>(r)];
+    }
+
+private:
+    std::vector<std::string> lines_;
+};
+
+// Reads lines into a Grid, stopping at the first blank line or end of input.
+// Leading blank lines are skipped, and a trailing '\r' (Windows line ending)
+// is removed from each line.
+auto parse_grid(std::istream& in) -> Grid {
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(in, line);) {
+        if (line.empty()) {
+            break;
+        }
+        lines.push_back(std::move(line));
+    }
+    return Grid{std::move(lines)};
+}
+
 }  // namespace aoc

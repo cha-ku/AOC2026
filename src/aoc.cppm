@@ -7,6 +7,35 @@ export namespace aoc {
 
 enum class Part { One, Two };
 
+struct vec2 {
+    int x{};
+    int y{};
+
+    auto operator<=>(const vec2&) const = default;
+
+    auto operator+=(vec2 o) -> vec2& {
+        x += o.x;
+        y += o.y;
+        return *this;
+    }
+    auto operator-=(vec2 o) -> vec2& {
+        x -= o.x;
+        y -= o.y;
+        return *this;
+    }
+    auto operator*=(int k) -> vec2& {
+        x *= k;
+        y *= k;
+        return *this;
+    }
+
+    friend auto operator+(vec2 a, vec2 b) -> vec2 { return a += b; }
+    friend auto operator-(vec2 a, vec2 b) -> vec2 { return a -= b; }
+    friend auto operator-(vec2 a) -> vec2 { return {-a.x, -a.y}; }
+    friend auto operator*(vec2 a, int k) -> vec2 { return a *= k; }
+    friend auto operator*(int k, vec2 a) -> vec2 { return a *= k; }
+};
+
 // Parses `<1|2> [input-file]`, feeds the test input or the file to `solve`,
 // and prints the result. Returns the process exit code.
 //
@@ -58,9 +87,7 @@ public:
     }
 
     [[nodiscard]] auto rows() const -> std::ptrdiff_t { return std::ssize(lines_); }
-    [[nodiscard]] auto cols() const -> std::ptrdiff_t {
-        return lines_.empty() ? 0 : std::ssize(lines_.front());
-    }
+    [[nodiscard]] auto cols() const -> std::ptrdiff_t { return lines_.empty() ? 0 : std::ssize(lines_.front()); }
 
     [[nodiscard]] auto contains(std::ptrdiff_t r, std::ptrdiff_t c) const -> bool {
         return 0 <= r && r < rows() && 0 <= c && c < cols();
@@ -80,9 +107,7 @@ public:
     }
 
     // One whole row, e.g. for `std::ranges::count(grid.row(r), '#')`
-    [[nodiscard]] auto row(std::ptrdiff_t r) const -> std::string_view {
-        return lines_[static_cast<std::size_t>(r)];
-    }
+    [[nodiscard]] auto row(std::ptrdiff_t r) const -> std::string_view { return lines_[static_cast<std::size_t>(r)]; }
 
 private:
     std::vector<std::string> lines_;
@@ -103,3 +128,23 @@ auto parse_grid(std::istream& in) -> Grid {
 }
 
 }  // namespace aoc
+
+// vec2 hash
+template <>
+struct std::hash<aoc::vec2> {
+    auto operator()(aoc::vec2 v) const noexcept -> std::size_t {
+        return std::hash<std::uint64_t>{}((std::uint64_t{static_cast<std::uint32_t>(v.x)} << 32) |
+                                          static_cast<std::uint32_t>(v.y));
+    }
+};
+
+// Lets std::format / std::println print a vec2 as "(x, y)".
+template <>
+struct std::formatter<aoc::vec2> {
+    constexpr auto parse(std::format_parse_context& ctx) { return ctx.begin(); }
+
+    template <typename FormatContext>
+    auto format(aoc::vec2 v, FormatContext& ctx) const {
+        return std::format_to(ctx.out(), "({}, {})", v.x, v.y);
+    }
+};

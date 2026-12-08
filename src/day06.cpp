@@ -97,20 +97,20 @@ auto solve(std::istream& in, aoc::Part part) -> std::string {
     };
     const auto p1 = grid_pos("1");
 
+    const auto orient = [](pos_t p, bool swap, int sx, int sy) -> pos_t {
+        auto [x, y] = p;
+        if (swap) std::swap(x, y);
+        return {sx * x, sy * y};
+    };
     // Try the 8 rotations/flips. For each, the shift that puts "1" on its known
     // position fixes where the grid sits; "2" and "3" must then line up as well.
     for (const bool swap : {false, true}) {
         for (const int sx : {1, -1}) {
             for (const int sy : {1, -1}) {
-                const auto orient = [&](pos_t p) -> pos_t {
-                    auto [x, y] = p;
-                    if (swap) std::swap(x, y);
-                    return {sx * x, sy * y};
-                };
-                const auto [ox, oy] = orient(p1);
+                const auto [ox, oy] = orient(p1, swap, sx, sy);
                 const pos_t shift{coords.at("1").first - ox, coords.at("1").second - oy};
                 const auto place = [&](pos_t p) -> pos_t {
-                    const auto [x, y] = orient(p);
+                    const auto [x, y] = orient(p, swap, sx, sy);
                     return {x + shift.first, y + shift.second};
                 };
                 if (place(grid_pos("2")) == coords.at("2") && place(grid_pos("3")) == coords.at("3")) {

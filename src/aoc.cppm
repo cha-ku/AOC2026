@@ -37,7 +37,8 @@ struct vec2 {
 };
 
 // Parses `<1|2> [input-file]`, feeds the test input or the file to `solve`,
-// and prints the result. Returns the process exit code.
+// and prints the result. The time `solve` took goes to stderr, so the answer
+// on stdout stays on its own. Returns the process exit code.
 //
 //   ./build/dayNN 1                 part 1 on test_input
 //   ./build/dayNN 2 inputs/x.txt    part 2 on a file
@@ -54,16 +55,24 @@ auto run(int argc, char* argv[], std::string_view test_input, Solve solve) -> in
     if (arg != "1" && arg != "2") return usage();
     Part part = arg == "2" ? Part::Two : Part::One;
 
+    auto timed_solve = [&](std::istream& in) {
+        const auto start = std::chrono::steady_clock::now();
+        const auto result = solve(in, part);
+        const std::chrono::duration<double, std::milli> elapsed = std::chrono::steady_clock::now() - start;
+        std::println("{}", result);
+        std::println(std::cerr, "solve took {:.3f} ms", elapsed.count());
+    };
+
     if (argc == 2) {
         std::istringstream in{std::string{test_input}};
-        std::println("{}", solve(in, part));
+        timed_solve(in);
     } else {
         std::ifstream file{argv[2]};
         if (!file) {
             std::println(std::cerr, "cannot open {}", argv[2]);
             return 1;
         }
-        std::println("{}", solve(file, part));
+        timed_solve(file);
     }
     return 0;
 }
@@ -108,6 +117,11 @@ public:
 
     // One whole row, e.g. for `std::ranges::count(grid.row(r), '#')`
     [[nodiscard]] auto row(std::ptrdiff_t r) const -> std::string_view { return lines_[static_cast<std::size_t>(r)]; }
+
+    // Prints the grid one row per line, e.g. `grid.print()` or `grid.print(std::cerr)`
+    void print(std::ostream& out = std::cout) const {
+        for (const auto& line : lines_) std::println(out, "{}", line);
+    }
 
 private:
     std::vector<std::string> lines_;
